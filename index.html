@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сервисы — АвтоДеталь</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
+<style>
+:root{--navy:#12306B;--ink:#12203A;--bg:#F2F5FA;--card:#fff;--line:#D5DDEC;--amber:#E8A33D;--dark:#1E232B;--mute:#4A5A78;--ok:#1E7A46}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+header{background:var(--dark);color:#fff;height:64px;flex:none;display:flex;align-items:center;gap:28px;padding:0 24px}
+.logo{font-weight:800;font-size:22px;color:var(--amber);margin-right:12px}
+header a,header button{color:#fff;text-decoration:none;font-size:16px;background:none;border:0;cursor:pointer;padding:8px 0;border-bottom:3px solid transparent}
+header .on{border-bottom-color:var(--amber);font-weight:600}
+.badge{background:var(--amber);color:var(--ink);border-radius:10px;font-size:12px;font-weight:800;padding:2px 7px;margin-left:6px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#v-services{flex:1;min-height:0;display:grid;grid-template-columns:420px 1fr}
+.side{display:flex;flex-direction:column;min-height:0;background:#F7F9FC;border-right:1px solid var(--line)}
+.filters{padding:16px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.filters label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.filters select{padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.geo{background:#fff;border:2px solid var(--line);border-radius:10px;padding:9px;cursor:pointer;font-size:14px}
+.geo:hover{border-color:var(--amber)}
+.count{padding:10px 16px;font-size:14px;color:var(--mute)}
+#list{overflow:auto;padding:0 16px 16px;display:grid;gap:10px;align-content:start}
+.sto{background:#fff;border:2px solid #E1E7F2;border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;width:100%}
+.sto:hover,.sto.sel{border-color:var(--amber)}
+.sto h3{margin:0 0 4px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.sto small{color:var(--mute);font-size:14px}
+.bd{display:inline-block;font-size:12px;background:#E3EAF7;border-radius:6px;padding:2px 9px;margin:8px 6px 0 0}
+.bd.hit{background:var(--amber);font-weight:600}
+#map{height:100%;min-height:300px;background:#E4ECF4}
+.empty{padding:32px 16px;color:var(--mute);text-align:center}
+.pin{width:30px;height:30px;border-radius:50%;background:var(--amber);border:4px solid var(--dark);box-shadow:0 1px 4px #0006}
+.me{width:18px;height:18px;border-radius:50%;background:var(--navy);border:3px solid #fff;box-shadow:0 0 0 3px #12306B66}
+.marker-cluster div{background:var(--navy)!important;color:#fff;font-weight:800}
+.marker-cluster{background:#12306B55!important}
+#v-requests{flex:1;overflow:auto;padding:32px 24px}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:12px}
+.wrap h1{margin:0 0 8px;font-size:30px}
+.req{background:#fff;border-radius:12px;border:1px solid var(--line);padding:16px 20px;display:flex;justify-content:space-between;gap:16px;align-items:center}
+.req small{color:var(--mute);display:block;margin-top:4px}
+.st{font-weight:800;font-size:14px;background:#E3EAF7;border-radius:8px;padding:6px 12px;white-space:nowrap}
+.modal{position:fixed;inset:0;background:#12203A99;display:flex;align-items:center;justify-content:center;padding:16px;z-index:2000}
+.modal[hidden]{display:none}
+.dlg{background:#fff;border-radius:16px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:28px;position:relative}
+.dlg h2{margin:0 0 4px;font-size:26px}
+.dlg .x{position:absolute;right:14px;top:10px;font-size:28px;background:none;border:0;cursor:pointer;color:var(--mute)}
+.dlg form{display:grid;gap:12px;margin-top:18px}
+.dlg label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.dlg input,.dlg select{padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.dlg input:invalid:not(:placeholder-shown){border-color:#B3261E}
+.btn{background:var(--amber);color:var(--ink);font-weight:800;border:0;border-radius:12px;padding:14px;font-size:17px;cursor:pointer}
+.btn:hover{filter:brightness(.95)}
+.done{text-align:center;padding:12px 0}
+.done .ok{font-size:26px;font-weight:800;color:var(--ok);margin-bottom:8px}
+.note{font-size:12px;color:var(--mute);margin:10px 0 0}
+@media(max-width:820px){
+ header{gap:16px;padding:0 14px;overflow-x:auto}
+ #v-services{grid-template-columns:1fr;grid-template-rows:42vh 1fr;overflow:auto}
+ #map{order:-1;height:42vh}
+ .side{border-right:0}
+}
+</style>
+</head>
+<body>
+<header>
+ <span class="logo">АвтоДеталь</span>
+ <a href="#" onclick="return false">Каталог</a>
+ <a href="#" onclick="return false">Корзина</a>
+ <button id="nav-s" class="on">Сервисы</button>
+ <button id="nav-r">Мои заявки<span class="badge" id="cnt" hidden>0</span></button>
+</header>
+
+<main id="v-services">
+ <div class="side">
+  <div class="filters">
+   <div class="frow">
+    <label>Марка автомобиля<select id="brand"></select></label>
+    <label>Радиус поиска<select id="radius"><option value="3">3 км</option><option value="5">5 км</option><option value="10" selected>10 км</option><option value="15">15 км</option></select></label>
+   </div>
+   <button class="geo" id="geo">Определить моё местоположение</button>
+  </div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div id="list"></div>
+ </div>
+ <div id="map" role="application" aria-label="Карта автосервисов"></div>
+</main>
+
+<section id="v-requests" hidden>
+ <div class="wrap"><h1>Мои заявки</h1><div id="reqs" class="wrap"></div></div>
+</section>
+
+<div class="modal" id="modal" hidden><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script>
+/* ---------- Демо-данные: имитация ответа GET /api/brands и GET /api/services ---------- */
+const BRANDS=["Toyota","Volkswagen","BMW","Kia","Lada","Nissan","Hyundai","Skoda","Mercedes-Benz","Audi","Ford","Renault"];
+const P=["Авто","Мото","Гараж","Мастер","Профи","Север","Невский","Балт","Мотор","Драйв"];
+const S=["Сервис","Мастер","Центр","Техно","78","Лайн","Групп","Плюс"];
+const STREETS=["Заводская","Лесная","Садовая","Школьная","Парковая","Невская","Речная","Мира","Ленина","Новая"];
+const SPEC=["Подвеска","Двигатель","Диагностика","Трансмиссия","Тормозная система","Электрика"];
+const HOURS=["09:00–20:00","08:00–19:00","10:00–21:00","09:00–18:00"];
+const SPB=[59.9398,30.3146];
+let seed=42;const rnd=()=>(seed=(seed*1664525+1013904223)%4294967296)/4294967296;
+const SERVICES=Array.from({length:50},(_,i)=>{
+  const b1=i%12,b2=(i*5+3)%12;
+  const brands=i<28&&b2!==b1?[b1,b2]:[b1];        // всего 78 связей «СТО — марка»
+  return{id:i+1,name:P[i%10]+" "+S[(Math.floor(i/10)*3+i%10)%8],
+    addr:"ул. "+STREETS[(i*3)%10]+", "+(5+Math.floor(rnd()*60)),
+    lat:SPB[0]+(rnd()-.5)*.2,lng:SPB[1]+(rnd()-.5)*.4,
+    rating:(40+Math.floor(rnd()*10))/10,hours:HOURS[i%4],brands,
+    spec:[SPEC[i%6],SPEC[(i+2)%6]]};
+});
+/* ---------- Слой «API»: единая точка, которую в боевой версии заменяет fetch('/api/...') ---------- */
+const api={
+  brands:()=>BRANDS.map((n,id)=>({id,name:n})),
+  services:({brand,radius,lat,lng})=>SERVICES
+    .map(s=>({...s,dist:km(lat,lng,s.lat,s.lng)}))
+    .filter(s=>s.dist<=radius&&(brand===""||s.brands.includes(+brand)))
+    .sort((a,b)=>a.dist-b.dist)
+};
+function km(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Состояние ---------- */
+let pos=[...SPB],cur=null;
+const $=id=>document.getElementById(id);
+$("brand").innerHTML='<option value="">Все марки</option>'+api.brands().map(b=>`<option value="${b.id}">${b.name}</option>`).join("");
+
+/* ---------- Карта (слой-адаптер: Leaflet/OSM в демо, Яндекс.Карты в проекте) ---------- */
+const map=L.map("map",{attributionControl:false,minZoom:9,maxZoom:17}).setView(pos,11);
+/* Условная схема города вместо тайлов: работает без интернета и без ключей */
+(function(){
+  const o={interactive:false};
+  const minor=[],major=[];
+  for(let la=59.80;la<=60.081;la+=.01)(Math.round(la*100)%5===0?major:minor).push([[la,29.95],[la,30.7]]);
+  for(let ln=29.95;ln<=30.701;ln+=.02)(Math.round(ln*100)%10===0?major:minor).push([[59.8,ln],[60.08,ln]]);
+  L.polyline(minor,{...o,color:"#fff",weight:2,opacity:.8}).addTo(map);
+  L.polyline(major,{...o,color:"#fff",weight:6}).addTo(map);
+  L.polyline([[60.02,29.95],[59.99,30.1],[59.965,30.22],[59.945,30.29],[59.935,30.24],[59.93,30.15],[59.94,30.05],[59.93,29.95]],
+    {...o,color:"#B9D3EC",weight:26,lineCap:"round",smoothFactor:2}).addTo(map);
+})();
+const cluster=L.markerClusterGroup({showCoverageOnHover:false});map.addLayer(cluster);
+let meMarker=L.marker(pos,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[18,18]}),keyboard:false}).addTo(map).bindTooltip("Вы здесь");
+const markers={};
+
+function render(fit){
+  const q={brand:$("brand").value,radius:+$("radius").value,lat:pos[0],lng:pos[1]};
+  const res=api.services(q);
+  $("count").textContent=res.length?`Найдено СТО: ${res.length}`:"";
+  cluster.clearLayers();
+  res.forEach(s=>{
+    const m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:"",html:'<div class="pin"></div>',iconSize:[30,30]}),title:s.name});
+    m.on("click",()=>{highlight(s.id);openCard(s.id)});markers[s.id]=m;cluster.addLayer(m);
+  });
+  $("list").innerHTML=res.length?res.map(s=>`
+    <button class="sto" data-id="${s.id}"><h3><span>${esc(s.name)}</span><span>★ ${s.rating.toFixed(1)}</span></h3>
+    <small>${s.dist.toFixed(1)} км · ${esc(s.addr)} · ${s.hours}</small><br>
+    ${s.brands.map(b=>`<span class="bd${String(b)===q.brand?" hit":""}">${BRANDS[b]}</span>`).join("")}</button>`).join("")
+   :'<div class="empty">В этом радиусе нет СТО для выбранной марки. Увеличьте радиус поиска.</div>';
+  if(fit&&res.length)map.fitBounds(L.latLngBounds(res.map(s=>[s.lat,s.lng])).extend(pos),{padding:[40,40],maxZoom:14});
+  else if(fit)map.setView(pos,11);
+}
+function highlight(id){document.querySelectorAll(".sto").forEach(e=>e.classList.toggle("sel",+e.dataset.id===id));
+  const e=document.querySelector(`.sto[data-id="${id}"]`);e&&e.scrollIntoView({block:"nearest"})}
+$("list").addEventListener("click",e=>{const b=e.target.closest(".sto");if(!b)return;const id=+b.dataset.id;highlight(id);
+  const s=SERVICES[id-1];map.setView([s.lat,s.lng],15);openCard(id)});
+$("brand").onchange=()=>render(true);$("radius").onchange=()=>render(true);
+$("geo").onclick=()=>{
+  if(!navigator.geolocation){$("geo").textContent="Геолокация недоступна";return}
+  $("geo").textContent="Определяем…";
+  navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];meMarker.setLatLng(pos);$("geo").textContent="Местоположение определено";render(true)},
+   ()=>{$("geo").textContent="Не удалось определить. Используется центр Санкт-Петербурга"});
+};
+
+/* ---------- Карточка СТО и форма заявки ---------- */
+function openModal(html){$("dlg").innerHTML='<button class="x" aria-label="Закрыть" id="close">×</button>'+html;$("modal").hidden=false;$("close").onclick=closeModal;$("close").focus()}
+function closeModal(){$("modal").hidden=true}
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+function openCard(id){
+  const s=SERVICES[id-1];cur=s;
+  const d=new Date(Date.now()+864e5);d.setMinutes(0,0,0);d.setHours(11);
+  const min=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  const val=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  openModal(`<h2>${esc(s.name)}</h2>
+   <small style="color:var(--mute)">★ ${s.rating.toFixed(1)} · ${esc(s.addr)} · ${s.hours}</small><br>
+   ${s.brands.map(b=>`<span class="bd hit">${BRANDS[b]}</span>`).join("")}
+   <p style="margin:12px 0 0">Специализация: ${s.spec.join(", ").toLowerCase()}. Профиль по марке подтверждён.</p>
+   <form id="rf">
+    <label>Услуга<select name="svc"><option>Установка купленной запчасти</option><option>Диагностика</option><option>Замена масла и расходников</option><option>Ремонт подвески</option><option>Ремонт двигателя</option></select></label>
+    <label>Автомобиль<input name="car" required placeholder="Например, BMW 3 (F30)" maxlength="60"></label>
+    <label>Дата и время<input name="dt" type="datetime-local" required min="${min}" value="${val}"></label>
+    <label>Телефон<input name="tel" type="tel" required placeholder="+7 900 000-00-00" minlength="10" maxlength="18"></label>
+    <button class="btn" type="submit">Отправить заявку</button>
+   </form><p class="note">Демо-версия: заявка сохраняется только в вашем браузере.</p>`);
+  $("rf").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
+    const list=load();const r={id:1000+list.length+1,sto:s.name,svc:f.get("svc"),car:f.get("car"),dt:f.get("dt"),status:"Новая"};
+    list.unshift(r);localStorage.setItem("ad_requests",JSON.stringify(list));cnt();
+    $("dlg").innerHTML=`<button class="x" aria-label="Закрыть" id="close">×</button><div class="done"><div class="ok">✓ Заявка отправлена</div>
+     <p>${esc(s.name)} получил заявку № ${r.id} и свяжется с вами для подтверждения времени.</p>
+     <button class="btn" id="myr" style="margin-top:12px;width:100%">Открыть «Мои заявки»</button></div>`;
+    $("close").onclick=closeModal;$("myr").onclick=()=>{closeModal();show("r")}};
+}
+
+/* ---------- Мои заявки ---------- */
+const load=()=>{try{return JSON.parse(localStorage.getItem("ad_requests"))||[]}catch(e){return []}};
+function cnt(){const n=load().length;$("cnt").textContent=n;$("cnt").hidden=!n}
+function renderReqs(){const l=load();
+  $("reqs").innerHTML=l.length?l.map(r=>`<div class="req"><div><b>№ ${r.id} · ${esc(r.sto)}</b><small>${esc(r.svc)} · ${esc(r.car)} · ${esc(r.dt.replace("T"," "))}</small></div><span class="st">${r.status}</span></div>`).join("")
+   :'<div class="empty">Заявок пока нет. Выберите СТО на карте и отправьте первую заявку.</div>'}
+function show(v){const r=v==="r";$("v-services").hidden=r;$("v-requests").hidden=!r;
+  $("nav-s").classList.toggle("on",!r);$("nav-r").classList.toggle("on",r);if(r)renderReqs();else setTimeout(()=>map.invalidateSize(),50)}
+$("nav-s").onclick=()=>show("s");$("nav-r").onclick=()=>show("r");
+
+cnt();render(true);
+</script>
+</body>
+</html>
